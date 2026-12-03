@@ -1,8 +1,16 @@
 import { create } from "zustand";
-import { ApiError, apiGet, apiPost, markAuthReady, setAuthToken } from "@/services/apiClient";
+import { ApiError, apiGet, apiPost, apiPostWithToken, markAuthReady, setAuthToken } from "@/services/apiClient";
 import { registerForPushNotifications, unregisterPushToken } from "@/services/PushService";
 import { disconnectSocket } from "@/services/socket";
 import { clearLegacyUser, clearToken, migrateLegacyToken, readLegacyUser, readToken, writeLegacyUser, writeToken } from "@/services/SessionStorage";
+import {
+  clearPendingMsg91Otp,
+  confirmMsg91Otp,
+  getPendingMsg91Phone,
+  normalizeMsg91Phone,
+  retryMsg91Otp,
+  sendMsg91Otp,
+} from "@/services/msg91Auth";
 import { useOrdersStore } from "@/store/useOrdersStore";
 import { useVendorStore } from "@/store/useVendorStore";
 import { VendorUser } from "@/types";
@@ -45,6 +53,8 @@ type AuthState = {
   hydrate: () => Promise<void>;
   /** Every vendor account (owner or admin-created staff) signs in with the password admin set for them. */
   signIn: (email: string, password: string) => Promise<void>;
+  requestOtp: (phone: string) => Promise<{ delivered: boolean; message: string; invisibleVerified?: boolean }>;
+  verifyOtp: (phone: string, code: string) => Promise<void>;
   /** Applies a freshly minted server session (login or password reset) after verifying the role. */
   applyAuth: (session: AuthSession) => Promise<void>;
   logout: () => Promise<void>;
@@ -145,6 +155,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await persistSession(data, set);
   },
 
+  requestOtp: async (phone) => {
+    const normalised = normalizeMsg91Phone(phone);
+    if (getPendingMsg91Phone() === normalised) {
+      try {
+        await retryMsg91Otp();
+        return { delivered: true, message: "Verification code resent via SMS" };
+      } catch {
+        // Fall through to a fresh send.
+      }
+    }
+    const result = await sendMsg91Otp(phone);
+    return {
+      delivered: result.delivered,
+      message: result.message,
+      invisibleVerified: Boolean(result.invisibleVerified),
+    };
+  },
+
+  verifyOtp: async (_phone, code) => {
+    const { accessToken } = await confirmMsg91Otp(code);
+    const data = await apiPostWithToken<AuthSession>("/api/v1/auth/msg91", accessToken, { app: "vendor" });
+    clearPendingMsg91Otp();
+    if (!VENDOR_ROLES.includes(data.user.role)) return rejectNonVendorSession(data);
+    await persistSession(data, set);
+  },
+
   applyAuth: async (session) => {
     if (!VENDOR_ROLES.includes(session.user.role)) return rejectNonVendorSession(session);
     await persistSession(session, set);
@@ -160,6 +196,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // guarantees the app can no longer reach authenticated screens.
       }
     }
+    clearPendingMsg91Otp();
     await unregisterPushToken();
     disconnectSocket();
     setAuthToken(null);

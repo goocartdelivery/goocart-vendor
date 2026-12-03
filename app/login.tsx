@@ -11,11 +11,16 @@ import { colors, radius, spacing, typography } from "@/theme";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9]{7,15}$/;
 const IDENTIFIER_RE = /^[a-zA-Z0-9_.@+-]+$/;
+const MOBILE_RE = /^[6-9]\d{9}$/;
 
 const LOGO_ASPECT_RATIO = 960 / 161;
+type Mode = "otp" | "password";
+
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<Mode>("otp");
   const [identifier, setIdentifier] = useState("");
+  const [otpPhone, setOtpPhone] = useState("");
   const [password, setPassword] = useState("");
   const [remembered, setRemembered] = useState(false);
   const [identifierError, setIdentifierError] = useState("");
@@ -24,8 +29,9 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
 
   const signIn = useAuthStore((s) => s.signIn);
+  const requestOtp = useAuthStore((s) => s.requestOtp);
 
-  const submit = async () => {
+  const submitPassword = async () => {
     setError("");
     const id = identifier.trim();
     let hasError = false;
@@ -60,6 +66,33 @@ export default function LoginScreen() {
     }
   };
 
+  const submitOtp = async () => {
+    setError("");
+    const phone = otpPhone.trim();
+    if (!MOBILE_RE.test(phone)) {
+      setError("Enter a valid 10-digit mobile number.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await requestOtp(phone);
+      if (res.invisibleVerified) {
+        await useAuthStore.getState().verifyOtp(phone, "");
+        router.replace("/(tabs)/home");
+        return;
+      }
+      router.push({ pathname: "/otp-verify", params: { phone } });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 0) {
+        setError("Unable to connect to Goocart. Please check your internet connection and try again.");
+      } else {
+        setError(e instanceof Error ? e.message : "Could not send verification code.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <PublicGate>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
@@ -82,58 +115,86 @@ export default function LoginScreen() {
             {/* Welcome */}
             <View style={styles.hero}>
               <Text style={typography.h1}>Welcome Back!</Text>
-              <Text style={styles.subtitle}>Login to manage your restaurant</Text>
+              <Text style={styles.subtitle}>
+                {mode === "otp" ? "Login with your mobile number" : "Login to manage your restaurant"}
+              </Text>
             </View>
 
             {/* Form */}
             {error ? <Text style={styles.bannerError}>{error}</Text> : null}
 
-            <InputField
-              icon="person-outline"
-              placeholder="Email or Phone"
-              value={identifier}
-              onChangeText={(value) => {
-                setIdentifier(value);
-                if (identifierError) setIdentifierError("");
-              }}
-              error={identifierError}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="username"
-            />
+            {mode === "otp" ? (
+              <>
+                <InputField
+                  icon="person-outline"
+                  placeholder="10-digit mobile number"
+                  value={otpPhone}
+                  onChangeText={(value) => {
+                    setOtpPhone(value.replace(/[^\d]/g, "").slice(0, 10));
+                    if (error) setError("");
+                  }}
+                  keyboardType="number-pad"
+                  autoCapitalize="none"
+                  textContentType="telephoneNumber"
+                />
+                <Pressable hitSlop={8} onPress={() => { setMode("password"); setError(""); }} style={styles.supportRow}>
+                  <Text style={styles.supportLink}>Use email / password instead</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <InputField
+                  icon="person-outline"
+                  placeholder="Email or Phone"
+                  value={identifier}
+                  onChangeText={(value) => {
+                    setIdentifier(value);
+                    if (identifierError) setIdentifierError("");
+                  }}
+                  error={identifierError}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="username"
+                />
 
-            <InputField
-              icon="lock-closed-outline"
-              placeholder="Password"
-              value={password}
-              onChangeText={(value) => {
-                setPassword(value);
-                if (passwordError) setPasswordError("");
-              }}
-              error={passwordError}
-              secureTextEntry
-              textContentType="password"
-            />
+                <InputField
+                  icon="lock-closed-outline"
+                  placeholder="Password"
+                  value={password}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    if (passwordError) setPasswordError("");
+                  }}
+                  error={passwordError}
+                  secureTextEntry
+                  textContentType="password"
+                />
 
-            <View style={styles.rememberRow}>
-              <Pressable
-                onPress={() => setRemembered((v) => !v)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: remembered }}
-                accessibilityLabel="Remember me"
-                style={styles.checkboxRow}
-              >
-                <View style={[styles.checkbox, remembered && styles.checkboxChecked]}>
-                  {remembered ? <Ionicons name="checkmark" size={12} color={colors.white} /> : null}
+                <View style={styles.rememberRow}>
+                  <Pressable
+                    onPress={() => setRemembered((v) => !v)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: remembered }}
+                    accessibilityLabel="Remember me"
+                    style={styles.checkboxRow}
+                  >
+                    <View style={[styles.checkbox, remembered && styles.checkboxChecked]}>
+                      {remembered ? <Ionicons name="checkmark" size={12} color={colors.white} /> : null}
+                    </View>
+                    <Text style={styles.rememberLabel}>Remember me</Text>
+                  </Pressable>
+
+                  <Pressable hitSlop={8} onPress={() => router.push("/forgot-password")} accessibilityRole="button">
+                    <Text style={styles.forgot}>Forgot password?</Text>
+                  </Pressable>
                 </View>
-                <Text style={styles.rememberLabel}>Remember me</Text>
-              </Pressable>
 
-              <Pressable hitSlop={8} onPress={() => router.push("/forgot-password")} accessibilityRole="button">
-                <Text style={styles.forgot}>Forgot password?</Text>
-              </Pressable>
-            </View>
+                <Pressable hitSlop={8} onPress={() => { setMode("otp"); setError(""); }} style={styles.supportRow}>
+                  <Text style={styles.supportLink}>← Back to phone OTP login</Text>
+                </Pressable>
+              </>
+            )}
 
             <Pressable
               accessibilityRole="button"
@@ -153,11 +214,15 @@ export default function LoginScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: busy }}
-                onPress={() => void submit()}
+                onPress={() => void (mode === "otp" ? submitOtp() : submitPassword())}
                 disabled={busy}
                 style={[styles.button, busy && styles.buttonDisabled]}
               >
-                {busy ? <ActivityIndicator color={colors.white} size="small" /> : <Text style={styles.buttonText}>Login</Text>}
+                {busy ? (
+                  <ActivityIndicator color={colors.white} size="small" />
+                ) : (
+                  <Text style={styles.buttonText}>{mode === "otp" ? "Send OTP" : "Login"}</Text>
+                )}
               </Pressable>
             </View>
           </ScrollView>

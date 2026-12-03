@@ -14,6 +14,7 @@ export default function RootLayout() {
   // any route, not just the splash screen.
   useEffect(() => {
     void useAuthStore.getState().hydrate();
+    void import("@/services/msg91Auth").then((m) => m.initMsg91Widget()).catch(() => {});
     return initNotificationDeepLinking();
   }, []);
 
