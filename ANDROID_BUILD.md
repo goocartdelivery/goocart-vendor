@@ -2,7 +2,7 @@
 
 - Display name: `Goocart Vendor`
 - Android application ID: `com.goocart.vendor`
-- Production API: `https://goo-cart.onrender.com`
+- Production API: `https://api.goocartindia.com`
 - App icon and adaptive icon assets: `assets/images/`
 - Signing prefix: `GOOCARTVENDOR_`
 
@@ -19,3 +19,4 @@ publishable build.
 
 See `../ANDROID_RELEASES.md` for complete signing, all-app, EAS, and output
 instructions.
+
