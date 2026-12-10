@@ -163,6 +163,8 @@ export type FoodOrder = {
   status: FoodOrderStatus;
   createdAt: string;
   estimatedDeliveryMinutes: number;
+  liveEtaMinutes?: number | null;
+  remainingDistanceKm?: number | null;
   statusHistory: OrderStatusEvent[];
   deliveryPartner: { id: string; name: string | null } | null;
   manualAcceptanceRequired: boolean;

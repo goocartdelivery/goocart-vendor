@@ -187,7 +187,7 @@ function OrderCard({
       <View style={styles.metaRow}>
         <Icon name="location" size={14} color={colors.muted} />
         <Text style={styles.metaText}>
-          {distance > 0 ? `${distance.toFixed(1)} km` : "—"} • {order.estimatedDeliveryMinutes ?? 0} mins away
+          {typeof order.remainingDistanceKm === "number" ? `${order.remainingDistanceKm.toFixed(1)} km remaining` : distance > 0 ? `${distance.toFixed(1)} km` : "—"} • {order.liveEtaMinutes ?? order.estimatedDeliveryMinutes ?? 0} mins
         </Text>
       </View>
       <Text style={styles.timeAgo}>{timeAgo(order.createdAt)}</Text>

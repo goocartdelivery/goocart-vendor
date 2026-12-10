@@ -10,6 +10,7 @@ type OrdersState = {
   transition: (id: string, to: FoodOrderStatus) => Promise<FoodOrder>;
   getOrder: (id: string) => FoodOrder | undefined;
   fetchOrder: (id: string) => Promise<void>;
+  updateLiveMetrics: (id: string, liveEtaMinutes: number | null, remainingDistanceKm: number | null) => void;
   clear: () => void;
 };
 
@@ -55,6 +56,10 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
       set({ orders: get().orders.map((o) => (o.id === id ? data.order : o)) });
     } catch {}
   },
+
+  updateLiveMetrics: (id, liveEtaMinutes, remainingDistanceKm) => set({
+    orders: get().orders.map((o) => o.id === id ? { ...o, liveEtaMinutes, remainingDistanceKm } : o),
+  }),
 
   clear: () => set({ orders: [], loading: false, error: null }),
 }));

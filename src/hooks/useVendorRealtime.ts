@@ -61,6 +61,11 @@ export function useVendorRealtime(): void {
       refreshDashboard();
     };
 
+    const onLocation = (payload: unknown) => {
+      const event = payload as { orderId?: string; liveEtaMinutes?: number | null; remainingDistanceKm?: number | null };
+      if (event.orderId) useOrdersStore.getState().updateLiveMetrics(event.orderId, event.liveEtaMinutes ?? null, event.remainingDistanceKm ?? null);
+    };
+
     const onConnect = () => {
       refreshOrders();
       refreshDashboard();
@@ -69,12 +74,14 @@ export function useVendorRealtime(): void {
     socket.on("order:new", onNew);
     socket.on("order:update", onUpdate);
     socket.on("order:acceptance_overdue", onOverdue);
+    socket.on("order:location", onLocation);
     socket.on("connect", onConnect);
 
     return () => {
       socket.off("order:new", onNew);
       socket.off("order:update", onUpdate);
       socket.off("order:acceptance_overdue", onOverdue);
+      socket.off("order:location", onLocation);
       socket.off("connect", onConnect);
     };
   }, [token]);
