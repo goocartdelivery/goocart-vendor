@@ -7,7 +7,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://goo-cart.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://api.yetrixtechnologies.com"
       },
       "android": {
         "buildType": "app-bundle"
@@ -16,7 +16,7 @@
     "production-apk": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://goo-cart.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://api.yetrixtechnologies.com"
       },
       "android": {
         "buildType": "apk"
