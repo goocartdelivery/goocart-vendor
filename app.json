@@ -43,6 +43,7 @@
       ],
       "expo-font",
       "expo-notifications",
+      "expo-location",
       [
         "expo-image-picker",
         {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -14,6 +14,7 @@ export default function EditMenuItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useVendorStore((s) => s.menu.find((i) => i.id === id));
   const updateMenuItem = useVendorStore((s) => s.updateMenuItem);
+  const deleteMenuItem = useVendorStore((s) => s.deleteMenuItem);
 
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
@@ -23,6 +24,7 @@ export default function EditMenuItemScreen() {
   const [imageUrl, setImageUrl] = useState<string | null>(item?.imageUrl ?? null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!item || !id) {
     return (
@@ -47,6 +49,21 @@ export default function EditMenuItemScreen() {
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save changes");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!id) return;
+    setError("");
+    setBusy(true);
+    try {
+      await deleteMenuItem(id);
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove this item");
+      setConfirmDelete(false);
     } finally {
       setBusy(false);
     }
@@ -85,6 +102,19 @@ export default function EditMenuItemScreen() {
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <PrimaryButton label={busy ? "Saving…" : "Save changes"} onPress={() => void submit()} disabled={busy} />
+            {confirmDelete ? (
+              <View style={styles.deleteConfirm}>
+                <Text style={styles.error}>Delete “{item.name}”? This permanently removes it from your menu.</Text>
+                <View style={styles.deleteActions}>
+                  <Pressable onPress={() => setConfirmDelete(false)} disabled={busy} style={styles.cancelDelete}><Text style={typography.captionStrong}>Keep item</Text></Pressable>
+                  <Pressable onPress={() => void remove()} disabled={busy} style={styles.confirmDelete}><Text style={[typography.captionStrong, { color: colors.white }]}>{busy ? "Deleting…" : "Delete permanently"}</Text></Pressable>
+                </View>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} disabled={busy} style={styles.deleteButton}>
+                <Text style={[typography.captionStrong, { color: colors.error }]}>Delete dish</Text>
+              </Pressable>
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -120,4 +150,9 @@ const styles = StyleSheet.create({
   multiline: { height: 90, paddingTop: spacing.sm, textAlignVertical: "top" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   error: { ...typography.caption, color: colors.error },
+  deleteButton: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.error, borderRadius: radius.md },
+  deleteConfirm: { padding: spacing.md, borderRadius: radius.md, backgroundColor: "#FFF1EF", gap: spacing.md },
+  deleteActions: { flexDirection: "row", gap: spacing.sm },
+  cancelDelete: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: colors.surface },
+  confirmDelete: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: colors.error },
 });

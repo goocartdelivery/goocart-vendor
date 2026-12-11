@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { apiGet, apiPatch, apiPost } from "@/services/apiClient";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/services/apiClient";
 import { FoodItem, Restaurant } from "@/types";
 
 export type VendorStatsWindow = {
@@ -74,6 +74,7 @@ type VendorState = {
   loadDashboard: () => Promise<void>;
   createMenuItem: (input: CreateMenuItemInput) => Promise<FoodItem>;
   updateMenuItem: (id: string, patch: UpdateMenuItemInput) => Promise<FoodItem>;
+  deleteMenuItem: (id: string) => Promise<void>;
   clear: () => void;
 };
 
@@ -133,6 +134,11 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     const data = await apiPatch<{ item: FoodItem }>(`/api/v1/vendor/menu/${id}`, patch);
     set({ menu: get().menu.map((i) => (i.id === id ? data.item : i)) });
     return data.item;
+  },
+
+  deleteMenuItem: async (id) => {
+    await apiDelete<{ deleted: boolean }>(`/api/v1/vendor/menu/${id}`);
+    set({ menu: get().menu.filter((item) => item.id !== id) });
   },
 
   clear: () => set({ restaurant: null, restaurantLoaded: false, menu: [], dashboard: null, dashboardLoading: false, loading: false, error: null }),

@@ -83,6 +83,32 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
+/** Multipart upload helper; lets fetch set the boundary for native and web FormData. */
+export async function apiPostMultipart<T>(path: string, body: FormData): Promise<T> {
+  if (apiConfigError) throw new ApiError("API_NOT_CONFIGURED", apiConfigError);
+  const url = new URL(`${API_URL}${path}`);
+  await authReady;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  try {
+    const response = await fetch(url.toString(), {
+      method: "POST",
+      body,
+      signal: controller.signal,
+      headers: { accept: "application/json", ...(authToken ? { authorization: `Bearer ${authToken}` } : {}) },
+    });
+    const json = (await response.json()) as ApiEnvelope<T>;
+    if (!json.success) throw new ApiError(json.error.code, json.error.message, response.status);
+    return json.data;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error instanceof Error && error.name === "AbortError") throw new ApiError("TIMEOUT", "The server took too long to respond. Check your connection and try again.");
+    throw new ApiError("NETWORK_ERROR", "Unable to connect to Goocart. Please check your internet connection and try again.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /** POST with an explicit bearer token (MSG91 access-token exchange). */
 export function apiPostWithToken<T>(path: string, bearerToken: string, body?: unknown): Promise<T> {
   return request<T>(path, {
@@ -94,4 +120,8 @@ export function apiPostWithToken<T>(path: string, bearerToken: string, body?: un
 
 export function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, { method: "PATCH", body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+export function apiDelete<T>(path: string): Promise<T> {
+  return request<T>(path, { method: "DELETE" });
 }

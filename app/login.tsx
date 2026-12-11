@@ -196,15 +196,9 @@ export default function LoginScreen() {
               </>
             )}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Contact Support"
-              onPress={() => {}}
-              style={styles.supportRow}
-            >
+            <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.supportRow}>
               <Text style={styles.supportText}>
-                Don’t have an account?{" "}
-                <Text style={styles.supportLink}>Contact Support</Text>
+                Don’t have an account? <Text style={styles.supportLink}>Register your business</Text>
               </Text>
             </Pressable>
 

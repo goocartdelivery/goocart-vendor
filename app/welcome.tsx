@@ -17,6 +17,7 @@ export default function WelcomeScreen() {
       <Text style={styles.copy}>Manage your restaurant, accept orders, and track deliveries — all in one place.</Text>
       <View style={styles.btnRow}>
         <PrimaryButton label="Sign In" onPress={() => router.push("/login")} />
+        <PrimaryButton label="Create vendor account" onPress={() => router.push("/register")} />
       </View>
     </View>
   );
@@ -32,5 +33,5 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   copy: { ...typography.body, color: colors.muted, textAlign: "center", maxWidth: 300 },
-  btnRow: { width: "100%", maxWidth: 300 },
+  btnRow: { width: "100%", maxWidth: 300, gap: spacing.sm },
 });

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -12,15 +12,19 @@ import { FoodItem } from "@/types";
 
 export default function MenuScreen() {
   const { restaurant, menu, loading, error, loadMenu, updateMenuItem } = useVendorStore();
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     void loadMenu();
   }, [loadMenu]);
 
   const toggleAvailable = async (item: FoodItem) => {
+    setActionError("");
     try {
       await updateMenuItem(item.id, { available: !item.available });
-    } catch {}
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not update item availability.");
+    }
   };
 
   return (
@@ -96,7 +100,7 @@ export default function MenuScreen() {
         )}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {actionError || error ? <Text style={styles.error}>{actionError || error}</Text> : null}
     </SafeAreaView>
   );
 }
